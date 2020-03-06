@@ -1,0 +1,10 @@
+{
+    "name": "gamebrush",
+    "version": "0.0.1",
+    "description": "mmm",
+    "main": "index.html",
+    "license": "MIT",
+    "dependencies": {
+        "phaser": "3.22.0"
+    }
+}
