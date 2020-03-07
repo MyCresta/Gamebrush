@@ -1,3 +1,46 @@
+class Bullet extends Phaser.Physics.Arcade.Sprite {
+    constructor (scene, x, y) {
+        super(scene, x, y, 'bullet');
+    }
+
+    fire(x, y, angle) {
+        this.body.reset(x, y);
+        this.setActive(true);
+        this.setVisible(true);
+        this.scene.physics.velocityFromRotation(angle, 600, this.body.velocity);
+    }
+
+    preUpdate(time, delta) {
+        super.preUpdate(time, delta);
+        if (this.y <= -32 || this.y >= 1632 || this.x <= -32 || this.x >= 1632) {
+            this.setActive(false);
+            this.setVisible(false);
+        }
+    }
+}
+
+class Bullets extends Phaser.Physics.Arcade.Group {
+    constructor (scene) {
+        super(scene.physics.world, scene);
+
+        this.createMultiple({
+            frameQuantity: 5000,
+            key: 'bullet',
+            active: false,
+            visible: false,
+            classType: Bullet
+        });
+    }
+
+    fireBullet(x, y, angle) {
+        let bullet = this.getFirstDead(false);
+        if (bullet) {
+            bullet.fire(x, y, angle);
+        }
+        return bullet;
+    }
+}
+
 const config = {
     type: Phaser.AUTO,
     width: 1024,
@@ -15,7 +58,7 @@ const config = {
     }
 };
 
-let platforms;
+let angle;
 let cursors;
 let camera;
 
@@ -23,26 +66,15 @@ const game = new Phaser.Game(config);
 
 function preload() {
     this.load.image('sky', 'assets/sky.png');
-    this.load.image('ground', 'assets/platform.png');
-    // this.load.image('poop', 'assets/poop.png');
-    // this.load.image('virus', 'assets/virus.png');
+    this.load.image('bullet', 'assets/virus.png');
     this.load.image('cann', 'assets/cann.png');
-    this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
-    this.load.spritesheet('dude2', 'assets/dude.png', { frameWidth: 32, frameHeight: 48 });
+    this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 34 });
+    this.load.spritesheet('dude2', 'assets/dude.png', { frameWidth: 32, frameHeight: 34 });
+    this.load.spritesheet('smog', 'assets/smog.png', { frameWidth: 32, frameHeight: 16 });
 }
 
 function create() {
-    //  A simple background for our game
     this.add.image(800, 800, 'sky');
-
-    //  The platforms group contains the ground and the 2 ledges we can jump on
-    platforms = this.physics.add.staticGroup();
-
-    //  Now let's create some ledges
-    platforms.create(600, 400, 'ground');
-    platforms.create(500, 900, 'ground');
-    platforms.create(750, 220, 'ground');
-
 
     // World bounds
     this.physics.world.bounds.width = 1600;
@@ -63,10 +95,23 @@ function create() {
     });
 
     this.anims.create({
+        key: 'turnup',
+        frames: [ { key: 'dude', frame: 9 } ],
+        frameRate: 20
+    });
+
+    this.anims.create({
         key: 'right',
         frames: this.anims.generateFrameNumbers('dude', { start: 5, end: 8 }),
         frameRate: 10,
         repeat: -1
+    });
+
+    this.anims.create({
+        key: 'smog',
+        frames: this.anims.generateFrameNumbers('smog', { start: 0, end: 8 }),
+        frameRate: 10,
+        repeat: false
     });
 
     //  Input Events
@@ -103,26 +148,73 @@ function create() {
         });
     });
 
-    this.blueScoreText = this.add.text(16, 16, '', { fontSize: '32px', fill: '#3333FF' });
-    this.redScoreText = this.add.text(800, 16, '', { fontSize: '32px', fill: '#CC0033' });
-    this.blueScoreText.setScrollFactor(0);
-    this.redScoreText.setScrollFactor(0);
+    this.socket.on('bulletFired', function (bullet) {
+        let bull = self.bullets.fireBullet(bullet.x, bullet.y, bullet.angle);
+        let collider = self.physics.add.overlap(self.ship, bull, collideFn, null, self);
+        let otherP = self.otherPlayers.getChildren();
+        let filteredOP = otherP.filter(p => p.playerId !== bullet.playerId);
 
-    this.socket.on('scoreUpdate', function (scores) {
-        self.blueScoreText.setText('Blue: ' + scores.blue);
-        self.redScoreText.setText('Red: ' + scores.red);
+        self.physics.add.overlap(filteredOP, bull, function () {
+            bull.setActive(false);
+            bull.setVisible(false);
+        }, null, self);
+
+        function collideFn() {
+            bull.setActive(false);
+            bull.setVisible(false);
+            console.log('you got hit');
+            collider.active = false;
+        }
     });
 
-    this.socket.on('starLocation', function (starLocation) {
+    this.blueScoreText = this.add.text(16, 16, '', { fontSize: '24px', fill: '#0000FF' });
+    this.redScoreText = this.add.text(16, 48, '', { fontSize: '24px', fill: '#FF0000' });
+    this.greenScoreText = this.add.text(16, 80, '', { fontSize: '24px', fill: '#00FF00' });
+    this.purpleScoreText = this.add.text(16, 112, '', { fontSize: '24px', fill: '#FF00FF' });
+    this.blueScoreText.setScrollFactor(0);
+    this.redScoreText.setScrollFactor(0);
+    this.greenScoreText.setScrollFactor(0);
+    this.purpleScoreText.setScrollFactor(0);
+
+    this.socket.on('scoreUpdate', (scores) => {
+        self.blueScoreText.setText('Blue: ' + scores.blue);
+        self.redScoreText.setText('Red: ' + scores.red);
+        self.greenScoreText.setText('Green: ' + scores.green);
+        self.purpleScoreText.setText('Purple: ' + scores.purple);
+    });
+
+    this.socket.on('starLocation', (starLocation) => {
         if (self.star) self.star.destroy();
         self.star = self.physics.add.image(starLocation.x, starLocation.y, 'cann');
         self.physics.add.overlap(self.ship, self.star, function () {
             this.socket.emit('starCollected');
+            showCollectAnimation(self, starLocation);
         }, null, self);
     });
 
     // Camera stuff
     camera = this.cameras.main;
+
+    this.bullets = new Bullets(this);
+    this.input.on('pointermove', function (pointer) {
+        if (this.ship) {
+            pointer.x = pointer.worldX;
+            pointer.y = pointer.worldY;
+            angle = Phaser.Math.Angle.BetweenPoints(this.ship, pointer);
+        }
+    }, this);
+    this.input.on('pointerdown', (pointer) => {
+        let bull = self.bullets.fireBullet(self.ship.x, self.ship.y, angle);
+        this.socket.emit('fireBullet', { x: self.ship.x, y: self.ship.y, angle });
+        let collider = self.physics.add.overlap(self.otherPlayers, bull, collideFn, null, self);
+
+        function collideFn() {
+            this.socket.emit('playerHit');
+            bull.setActive(false);
+            bull.setVisible(false);
+            collider.active = false;
+        }
+    });
 }
 
 function update() {
@@ -139,6 +231,9 @@ function update() {
         }
         if (cursors.up.isDown) {
             this.ship.setVelocityY(-400);
+            if (!(cursors.left.isDown || cursors.right.isDown || cursors.down.isDown)) {
+                this.ship.anims.play('turnup', true);
+            }
         } 
         else if (cursors.down.isDown) {
             this.ship.setVelocityY(400);
@@ -146,6 +241,7 @@ function update() {
         else {
             this.ship.setVelocityY(0);
         }
+        
         // emit player movement
         var x = this.ship.x;
         var y = this.ship.y;
@@ -163,122 +259,48 @@ function update() {
 
 function addPlayer(self, playerInfo) {
     self.ship = self.physics.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
-    if (playerInfo.team === 'blue') {
-        self.ship.setTint(0xaaaaff);
-    } else {
-        self.ship.setTint(0xcc0033);
+    switch (playerInfo.team) {
+        case 0:
+            self.ship.setTint(0x0000ff);
+            break;
+        case 1:
+            self.ship.setTint(0xff0000);
+            break;
+        case 2:
+            self.ship.setTint(0x00ff00);
+            break;
+        case 3:
+            self.ship.setTint(0xff00ff);
+            break;
     }
     self.ship.setCollideWorldBounds(true);
-    self.physics.add.collider(self.ship, platforms);
     camera.startFollow(self.ship);
 }
 
 function addOtherPlayers(self, playerInfo) {
     const otherPlayer = self.add.sprite(playerInfo.x, playerInfo.y, 'dude2').setOrigin(0.5, 0.5);
-    if (playerInfo.team === 'blue') {
-        otherPlayer.setTint(0xaaaaff);
-    } else {
-        otherPlayer.setTint(0xcc0033);
+    switch (playerInfo.team) {
+        case 0:
+            otherPlayer.setTint(0x0000ff);
+            break;
+        case 1:
+            otherPlayer.setTint(0xff0000);
+            break;
+        case 2:
+            otherPlayer.setTint(0x00ff00);
+            break;
+        case 3:
+            otherPlayer.setTint(0xff00ff);
+            break;
     }
     otherPlayer.playerId = playerInfo.playerId;
     self.otherPlayers.add(otherPlayer);
 }
 
-// function collectStar(player, star) {
-//     star.disableBody(true, true);
-
-//     //  Add and update the score
-//     score += 10;
-//     scoreText.setText('Score: ' + score);
-
-//     if (stars.countActive(true) === 0) {
-//         //  A new batch of stars to collect
-//         stars.children.iterate(child => {
-//             child.enableBody(true, child.x, 0, true, true);
-//         });
-
-//         let x = (player.x < 400) ? Phaser.Math.Between(400, 800) : Phaser.Math.Between(0, 400);
-//         let bomb = bombs.create(x, 16, 'virus');
-//         bomb.setBounce(1);
-//         bomb.setCollideWorldBounds(true);
-//         bomb.setVelocity(Phaser.Math.Between(-200, 200), 20);
-//         bomb.allowGravity = false;
-//     }
-// }
-
-// function collectCann(player, cann) {
-//     cann.disableBody(true, true);
-
-//     score += 1000000;
-//     scoreText.setText('Score: ' + score);
-
-//     gratz.setText('Congratulations!!');
-//     setTimeout(() => {
-//         gratz.setText('knoob');
-//         setTimeout(() => {
-//             gratz.setText('');
-//         }, 2500);
-//     }, 2500);
-
-//     bombs.children.iterate(bomb => {
-//         bomb.enableBody(true, bomb.x, bomb.y, true, true);
-//         bomb.setBounce(1);
-//         bomb.setCollideWorldBounds(true);
-//         bomb.setVelocity(Phaser.Math.Between(-600, 600), 500);
-//         bomb.allowGravity = false;
-//     });
-// }
-
-// function hitBomb() {
-//     this.physics.pause();
-//     player.setTint(0xff0000);
-//     player.anims.play('turn');
-//     gameOver = true;
-// }
-
-//  Some stars to collect, 12 in total, evenly spaced 70 pixels apart along the x axis
-// stars = this.physics.add.group({
-//     key: 'poop',
-//     repeat: 11,
-//     setXY: { x: 12, y: 0, stepX: 70 }
-// });
-
-// stars.children.iterate(child => {
-//     //  Give each star a slightly different bounce
-//     child.setBounceY(Phaser.Math.FloatBetween(0.2, 0.4));
-// });
-
-// // The mega hidden marihoana leaf
-// cann = this.physics.add.group({
-//     key: 'cann',
-//     setXY: { x: 1980, y: 1980 }
-// });
-
-// // Watch out for dem bombs
-// bombs = this.physics.add.group({
-//     key: 'virus',
-//     repeat: 50,
-//     setXY: { x: -1000, y: -1000, stepX: 80, stepY: 50 }
-// });
-
-// // Disable them until the happening
-// bombs.children.iterate(bomb => {
-//     bomb.disableBody(true, true);
-// });
-
-//  The score
-// scoreText = this.add.text(16, 16, 'Score: 0', { fontSize: '24px', fill: '#FFF' });
-// scoreText.setScrollFactor(0);
-
-// Gratz for finding the marihoana
-// gratz = this.add.text(260, 150, '', { fontSize: '36px', fill: '#FFF' });
-// gratz.setScrollFactor(0);
-
-//  Collide the player and the bombs with the platforms
-// this.physics.add.collider(this.ship, platforms);
-// this.physics.add.collider(bombs, platforms);
-
-//  Checks to see if the player overlaps with any of the stars, if he does call the collectStar function
-// this.physics.add.overlap(player, stars, collectStar, null, this);
-// this.physics.add.overlap(player, cann, collectCann, null, this);
-// this.physics.add.collider(player, bombs, hitBomb, null, this);
+function showCollectAnimation(self, location) {
+    let smog = self.physics.add.sprite(location.x, location.y, 'smog');
+    smog.anims.play('smog', true);
+    setTimeout(() => {
+        smog.disableBody(true, true);
+    }, 1000);
+}
