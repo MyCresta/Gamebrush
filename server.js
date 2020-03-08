@@ -95,9 +95,6 @@ io.on('connection', function (socket) {
 		}
 		io.emit('scoreUpdate', scores);
 	});
-	socket.on('refresh', () => {
-		io.emit('refreshClient');
-	});
 });
 server.listen(8081, function () {
 	console.log(`Listening on ${server.address().port}`);
