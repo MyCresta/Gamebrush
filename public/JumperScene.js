@@ -1,7 +1,7 @@
 class JumperScene extends Phaser.Scene {
     constructor() {
         super('jumperScene');
-        this.playerVelocity = 400;
+        this.playerVelocity = 350;
         this.superVelocity = 600;
         this.platforms;
         this.deathZone;
@@ -9,7 +9,7 @@ class JumperScene extends Phaser.Scene {
 
     preload() {
         this.load.spritesheet('castlebg', 'assets/castlebg.png', { frameWidth: 1280, frameHeight: 720 });
-        this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 32, frameHeight: 34 });
+        this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 16, frameHeight: 16 });
         this.load.image('spikes', 'assets/spikes.png');
         this.load.image('ground3', 'assets/platform3.png');
     }
@@ -78,7 +78,6 @@ class JumperScene extends Phaser.Scene {
             let left = this.cursors.left.isDown || this.wasd.left.isDown;
             let right = this.cursors.right.isDown || this.wasd.right.isDown;
             let up = this.cursors.up.isDown || this.wasd.up.isDown;
-            let down = this.cursors.down.isDown || this.wasd.down.isDown;
             let space = this.cursors.space.isDown;
     
             let velocity = space ? this.superVelocity : this.playerVelocity;
@@ -93,13 +92,8 @@ class JumperScene extends Phaser.Scene {
                 this.player.setVelocityX(0);
                 this.player.anims.play('turn', true);
             }
-            if (up && this.player.body.touching.down) {
-                this.player.setVelocityY(-600);
-                if (!(left || right || down)) {
-                    this.player.anims.play('turnup', true);
-                }
-            } else if (down) {
-                this.player.setVelocityY(velocity);
+            if ((up || space) && this.player.body.touching.down) {
+                this.player.setVelocityY(-550);
             }
     
             // emit player movement
@@ -120,7 +114,6 @@ class JumperScene extends Phaser.Scene {
     addPlayer(self, playerInfo) {
         self.player = self.physics.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
         self.player.setCollideWorldBounds(true);
-        self.player.setTint(0x000000);
         this.physics.add.collider(self.player, self.platforms);
         self.physics.add.overlap(self.player, this.deathZone, function () {
             self.player.setPosition(50, 600);
@@ -130,7 +123,6 @@ class JumperScene extends Phaser.Scene {
     addOtherPlayers(self, playerInfo) {
         const otherPlayer = self.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
         otherPlayer.playerId = playerInfo.playerId;
-        otherPlayer.setTint(0x000000);
         self.otherPlayers.add(otherPlayer);
     }
 

@@ -13,7 +13,7 @@ const config = {
 	physics: {
         default: 'arcade',
         arcade: {
-            gravity: { y: 1600 },
+            gravity: { y: 1300 },
             debug: false
         }
     }
