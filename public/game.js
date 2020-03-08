@@ -123,7 +123,7 @@ function create() {
     });
 
     //  Input Events
-    cursors = this.input.keyboard.createCursorKeys();
+    cursors = this.input.keyboard.createCursorKeys() && this.input.keyboard.addKeys({up: 'W',down: 'S',left: 'A',right: 'D'});
 
     // Socket stuff
     var self = this;
