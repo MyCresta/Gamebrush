@@ -70,7 +70,10 @@ let angle;
 let cursors;
 let camera;
 let wasd;
-let left, right, up, down;
+let left, right, up, down, space;
+
+const playerVelocity = 400;
+const superVelocity = 1000;
 
 const game = new Phaser.Game(config);
 
@@ -244,23 +247,27 @@ function update() {
         right = cursors.right.isDown || wasd.right.isDown;
         up = cursors.up.isDown || wasd.up.isDown;
         down = cursors.down.isDown || wasd.down.isDown;
+        space = cursors.space.isDown;
+
+        let velocity = space ? superVelocity : playerVelocity;
+
         if (left) {
-            this.ship.setVelocityX(-400);
+            this.ship.setVelocityX(-velocity);
             this.ship.anims.play('left', true);
         } else if (right) {
-            this.ship.setVelocityX(400);
+            this.ship.setVelocityX(velocity);
             this.ship.anims.play('right', true);
         } else {
             this.ship.setVelocityX(0);
             this.ship.anims.play('turn', true);
         }
         if (up) {
-            this.ship.setVelocityY(-400);
+            this.ship.setVelocityY(-velocity);
             if (!(left || right || down)) {
                 this.ship.anims.play('turnup', true);
             }
         } else if (down) {
-            this.ship.setVelocityY(400);
+            this.ship.setVelocityY(velocity);
         } else {
             this.ship.setVelocityY(0);
         }
