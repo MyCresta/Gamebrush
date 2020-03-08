@@ -58,6 +58,14 @@ const config = {
     }
 };
 
+const colorConstants = {
+    blue: '#7777ff',
+    red: '#ff5555',
+    green: '#55ff55',
+    purple: '#ff55ff',
+    black: '#000000'
+};
+
 let angle;
 let cursors;
 let camera;
@@ -167,14 +175,23 @@ function create() {
         }
     });
 
-    this.blueScoreText = this.add.text(16, 16, '', { fontSize: '24px', fill: '#0000FF' });
-    this.redScoreText = this.add.text(16, 48, '', { fontSize: '24px', fill: '#FF0000' });
-    this.greenScoreText = this.add.text(16, 80, '', { fontSize: '24px', fill: '#00FF00' });
-    this.purpleScoreText = this.add.text(16, 112, '', { fontSize: '24px', fill: '#FF00FF' });
-    this.blueScoreText.setScrollFactor(0);
-    this.redScoreText.setScrollFactor(0);
-    this.greenScoreText.setScrollFactor(0);
-    this.purpleScoreText.setScrollFactor(0);
+    this.blueScoreText = this.add.text(16, 16, '', { fontSize: '24px', fill: colorConstants.blue });
+    this.redScoreText = this.add.text(16, 48, '', { fontSize: '24px', fill: colorConstants.red });
+    this.greenScoreText = this.add.text(16, 80, '', { fontSize: '24px', fill: colorConstants.green });
+    this.purpleScoreText = this.add.text(16, 112, '', { fontSize: '24px', fill: colorConstants.purple });
+    
+    setTextStuff(this.blueScoreText);
+    setTextStuff(this.redScoreText);
+    setTextStuff(this.greenScoreText);
+    setTextStuff(this.purpleScoreText);
+
+    function setTextStuff(text) {
+        text.setScrollFactor(0);
+        text.style.font = 'Arial Black';
+        text.style.fontWeight = 'bold';
+        text.style.stroke = colorConstants.black;
+        text.style.strokeThickness = 4;
+    }
 
     this.socket.on('scoreUpdate', (scores) => {
         self.blueScoreText.setText('Blue: ' + scores.blue);
@@ -206,7 +223,8 @@ function create() {
     this.input.on('pointerdown', (pointer) => {
         let bull = self.bullets.fireBullet(self.ship.x, self.ship.y, angle);
         this.socket.emit('fireBullet', { x: self.ship.x, y: self.ship.y, angle });
-        let collider = self.physics.add.overlap(self.otherPlayers, bull, collideFn, null, self);
+        let otherTeamPlayers = self.otherPlayers.getChildren().filter(player => player.team !== self.ship.team);
+        let collider = self.physics.add.overlap(otherTeamPlayers, bull, collideFn, null, self);
 
         function collideFn() {
             this.socket.emit('playerHit');
@@ -241,7 +259,7 @@ function update() {
         else {
             this.ship.setVelocityY(0);
         }
-        
+
         // emit player movement
         var x = this.ship.x;
         var y = this.ship.y;
@@ -261,18 +279,19 @@ function addPlayer(self, playerInfo) {
     self.ship = self.physics.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
     switch (playerInfo.team) {
         case 0:
-            self.ship.setTint(0x0000ff);
+            self.ship.setTint(0x7777ff);
             break;
         case 1:
-            self.ship.setTint(0xff0000);
+            self.ship.setTint(0xff5555);
             break;
         case 2:
-            self.ship.setTint(0x00ff00);
+            self.ship.setTint(0x55ff55);
             break;
         case 3:
-            self.ship.setTint(0xff00ff);
+            self.ship.setTint(0xff55ff);
             break;
     }
+    self.ship.team = playerInfo.team;
     self.ship.setCollideWorldBounds(true);
     camera.startFollow(self.ship);
 }
@@ -281,18 +300,19 @@ function addOtherPlayers(self, playerInfo) {
     const otherPlayer = self.add.sprite(playerInfo.x, playerInfo.y, 'dude2').setOrigin(0.5, 0.5);
     switch (playerInfo.team) {
         case 0:
-            otherPlayer.setTint(0x0000ff);
+            otherPlayer.setTint(0x7777ff);
             break;
         case 1:
-            otherPlayer.setTint(0xff0000);
+            otherPlayer.setTint(0xff5555);
             break;
         case 2:
-            otherPlayer.setTint(0x00ff00);
+            otherPlayer.setTint(0x55ff55);
             break;
         case 3:
-            otherPlayer.setTint(0xff00ff);
+            otherPlayer.setTint(0xff55ff);
             break;
     }
+    otherPlayer.team = playerInfo.team;
     otherPlayer.playerId = playerInfo.playerId;
     self.otherPlayers.add(otherPlayer);
 }
