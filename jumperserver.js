@@ -7,11 +7,11 @@ var players = {};
 
 app.use(express.static(__dirname + '/public'));
  
-app.get('/', function (req, res) {
+app.get('/', (req, res) => {
 	res.sendFile(__dirname + '/index.html');
 });
 
-io.on('connection', function (socket) {
+io.on('connection', (socket) => {
 	console.log('a user connected');
 	// create a new player and add it to our players object
 	players[socket.id] = {
@@ -23,7 +23,7 @@ io.on('connection', function (socket) {
 	socket.emit('currentPlayers', players);
 	// update all other players of the new player
 	socket.broadcast.emit('newPlayer', players[socket.id]);
-	socket.on('disconnect', function () {
+	socket.on('disconnect', () => {
 		console.log('user disconnected');
 		// remove this player from our players object
 		delete players[socket.id];
@@ -38,6 +38,6 @@ io.on('connection', function (socket) {
 		socket.broadcast.emit('playerMoved', players[socket.id]);
 	});
 });
-server.listen(8081, function () {
+server.listen(8081, () => {
 	console.log(`Listening on ${server.address().port}`);
 });
