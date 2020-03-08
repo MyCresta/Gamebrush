@@ -69,6 +69,7 @@ const colorConstants = {
 let angle;
 let cursors;
 let camera;
+let wasd;
 
 const game = new Phaser.Game(config);
 
@@ -123,7 +124,8 @@ function create() {
     });
 
     //  Input Events
-    cursors = this.input.keyboard.createCursorKeys() && this.input.keyboard.addKeys({up: 'W',down: 'S',left: 'A',right: 'D'});
+    cursors = this.input.keyboard.createCursorKeys();
+    wasd = this.input.keyboard.addKeys({up: 'W',down: 'S',left: 'A',right: 'D'})
 
     // Socket stuff
     var self = this;
@@ -237,23 +239,23 @@ function create() {
 
 function update() {
     if (this.ship) {
-        if (cursors.left.isDown) {
+        if (cursors.left.isDown || wasd.left.isDown) {
             this.ship.setVelocityX(-400);
             this.ship.anims.play('left', true);
-        } else if (cursors.right.isDown) {
+        } else if (cursors.right.isDown || wasd.right.isDown) {
             this.ship.setVelocityX(400);
             this.ship.anims.play('right', true);
         } else {
             this.ship.setVelocityX(0);
             this.ship.anims.play('turn', true);
         }
-        if (cursors.up.isDown) {
+        if (cursors.up.isDown || wasd.up.isDown) {
             this.ship.setVelocityY(-400);
-            if (!(cursors.left.isDown || cursors.right.isDown || cursors.down.isDown)) {
+            if (!(cursors.left.isDown || cursors.right.isDown || cursors.down.isDown) || !(wasd.left.isDown || wasd.right.isDown || wasd.down.isDown)) {
                 this.ship.anims.play('turnup', true);
             }
         } 
-        else if (cursors.down.isDown) {
+        else if (cursors.down.isDown || wasd.down.isDown) {
             this.ship.setVelocityY(400);
         }
         else {
