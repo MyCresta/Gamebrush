@@ -164,20 +164,19 @@ function create() {
 
     this.socket.on('bulletFired', function (bullet) {
         let bull = self.bullets.fireBullet(bullet.x, bullet.y, bullet.angle);
-        let collider = self.physics.add.overlap(self.ship, bull, collideFn, null, self);
-        let otherP = self.otherPlayers.getChildren();
-        let filteredOP = otherP.filter(p => p.playerId !== bullet.playerId);
+        let otherPlayers = self.otherPlayers.getChildren();
+        let playersToOverLap = otherPlayers
+            .filter(p => p.playerId !== bullet.playerId)
+            .filter(p => p.team !== bullet.team);
 
-        self.physics.add.overlap(filteredOP, bull, function () {
-            bull.setActive(false);
-            bull.setVisible(false);
-        }, null, self);
+        // If it overlaps to you or any enemy
+        self.physics.add.overlap(self.ship, bull, collideFn, null, self);
+        self.physics.add.overlap(playersToOverLap, bull, collideFn, null, self);
 
         function collideFn() {
+            // You got hit by another players bullet
             bull.setActive(false);
             bull.setVisible(false);
-            console.log('you got hit');
-            collider.active = false;
         }
     });
 
@@ -190,14 +189,6 @@ function create() {
     setTextStuff(this.redScoreText);
     setTextStuff(this.greenScoreText);
     setTextStuff(this.purpleScoreText);
-
-    function setTextStuff(text) {
-        text.setScrollFactor(0);
-        text.style.font = 'Arial Black';
-        text.style.fontWeight = 'bold';
-        text.style.stroke = colorConstants.black;
-        text.style.strokeThickness = 4;
-    }
 
     this.socket.on('scoreUpdate', (scores) => {
         self.blueScoreText.setText('Blue: ' + scores.blue);
@@ -233,6 +224,7 @@ function create() {
         let collider = self.physics.add.overlap(otherTeamPlayers, bull, collideFn, null, self);
 
         function collideFn() {
+            // You hit another player with your bullet
             this.socket.emit('playerHit');
             bull.setActive(false);
             bull.setVisible(false);
@@ -287,50 +279,44 @@ function update() {
     }
 }
 
-function addPlayer(self, playerInfo) {
+addPlayer = (self, playerInfo) => {
     self.ship = self.physics.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
-    switch (playerInfo.team) {
-        case 0:
-            self.ship.setTint(0x7777ff);
-            break;
-        case 1:
-            self.ship.setTint(0xff5555);
-            break;
-        case 2:
-            self.ship.setTint(0x55ff55);
-            break;
-        case 3:
-            self.ship.setTint(0xff55ff);
-            break;
-    }
+    setTeamTint(self.ship, playerInfo.team);
     self.ship.team = playerInfo.team;
     self.ship.setCollideWorldBounds(true);
     camera.startFollow(self.ship);
 }
 
-function addOtherPlayers(self, playerInfo) {
+addOtherPlayers = (self, playerInfo) => {
     const otherPlayer = self.add.sprite(playerInfo.x, playerInfo.y, 'dude2').setOrigin(0.5, 0.5);
-    switch (playerInfo.team) {
-        case 0:
-            otherPlayer.setTint(0x7777ff);
-            break;
-        case 1:
-            otherPlayer.setTint(0xff5555);
-            break;
-        case 2:
-            otherPlayer.setTint(0x55ff55);
-            break;
-        case 3:
-            otherPlayer.setTint(0xff55ff);
-            break;
-    }
+    setTeamTint(otherPlayer, playerInfo.team);
     otherPlayer.team = playerInfo.team;
     otherPlayer.playerId = playerInfo.playerId;
     self.otherPlayers.add(otherPlayer);
 }
 
-function showCollectAnimation(self, location) {
-    let smog = self.physics.add.sprite(location.x, location.y, 'smog');
+setTeamTint = (player, team) => {
+    let tint;
+    switch (team) {
+        case 0: tint = 0x7777ff; break;
+        case 1: tint = 0xff5555; break;
+        case 2: tint = 0x55ff55; break;
+        case 3: tint = 0xff55ff; break;
+        default: break;
+    }
+    player.setTint(tint);
+}
+
+setTextStuff = (text)  => {
+    text.setScrollFactor(0);
+    text.style.font = 'Arial Black';
+    text.style.fontWeight = 'bold';
+    text.style.stroke = colorConstants.black;
+    text.style.strokeThickness = 4;
+}
+
+showCollectAnimation = (self, location) => {
+    const smog = self.physics.add.sprite(location.x, location.y, 'smog');
     smog.anims.play('smog', true);
     setTimeout(() => {
         smog.disableBody(true, true);
