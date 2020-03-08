@@ -251,7 +251,7 @@ function update() {
         }
         if (cursors.up.isDown || wasd.up.isDown) {
             this.ship.setVelocityY(-400);
-            if (!(cursors.left.isDown || cursors.right.isDown || cursors.down.isDown) || !(wasd.left.isDown || wasd.right.isDown || wasd.down.isDown)) {
+            if (!(cursors.left.isDown || cursors.right.isDown || cursors.down.isDown) && !(wasd.left.isDown || wasd.right.isDown || wasd.down.isDown)) {
                 this.ship.anims.play('turnup', true);
             }
         } 
