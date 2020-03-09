@@ -9,7 +9,7 @@ class JumperScene extends Phaser.Scene {
 
     preload() {
         this.load.spritesheet('castlebg', 'assets/castlebg.png', { frameWidth: 1280, frameHeight: 720 });
-        this.load.spritesheet('dude', 'assets/dude.png', { frameWidth: 16, frameHeight: 16 });
+        this.load.spritesheet('dude', 'assets/minidude.png', { frameWidth: 16, frameHeight: 16 });
         this.load.image('spikes', 'assets/spikes.png');
         this.load.image('ground3', 'assets/platform3.png');
     }
@@ -26,7 +26,7 @@ class JumperScene extends Phaser.Scene {
         background.anims.play('bg');
 
         this.deathZone = this.physics.add.staticGroup();
-        this.deathZone.create(640, 702, 'spikes');
+        this.deathZone.create(640, 712, 'spikes');
 
         this.platforms = this.physics.add.staticGroup();
         this.platforms.create(70, 650, 'ground3');
