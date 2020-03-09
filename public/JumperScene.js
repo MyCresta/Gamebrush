@@ -33,7 +33,12 @@ class JumperScene extends Phaser.Scene {
         this.platforms.create(290, 550, 'ground3');
         this.platforms.create(450, 460, 'ground3');
         this.platforms.create(800, 500, 'ground3');
-        this.platforms.create(1000, 400, 'ground3');
+        this.platforms.create(1000, 390, 'ground3');
+        this.platforms.create(1200, 320, 'ground3');
+        this.platforms.create(950, 220, 'ground3');
+        this.platforms.create(700, 240, 'ground3');
+        this.platforms.create(600, 140, 'ground3');
+        this.platforms.create(100, 250, 'ground3');
 
         // Inputs
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -78,6 +83,7 @@ class JumperScene extends Phaser.Scene {
             let left = this.cursors.left.isDown || this.wasd.left.isDown;
             let right = this.cursors.right.isDown || this.wasd.right.isDown;
             let up = this.cursors.up.isDown || this.wasd.up.isDown;
+            let down = this.cursors.down.isDown || this.wasd.down.isDown;
             let space = this.cursors.space.isDown;
     
             let velocity = space ? this.superVelocity : this.playerVelocity;
@@ -94,6 +100,8 @@ class JumperScene extends Phaser.Scene {
             }
             if ((up || space) && this.player.body.touching.down) {
                 this.player.setVelocityY(-550);
+            } else if (down) {
+                this.player.anims.play('turnup', true);
             }
     
             // emit player movement
@@ -133,19 +141,16 @@ class JumperScene extends Phaser.Scene {
             frameRate: 10,
             repeat: -1
         });
-    
         this.anims.create({
             key: 'turn',
             frames: [ { key: 'dude', frame: 4 } ],
             frameRate: 20
         });
-    
         this.anims.create({
             key: 'turnup',
             frames: [ { key: 'dude', frame: 9 } ],
             frameRate: 20
         });
-    
         this.anims.create({
             key: 'right',
             frames: this.anims.generateFrameNumbers('dude', { start: 5, end: 8 }),
