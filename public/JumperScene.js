@@ -87,12 +87,16 @@ class JumperScene extends Phaser.Scene {
             let right = this.cursors.right.isDown || this.wasd.right.isDown;
             let up = this.cursors.up.isDown || this.wasd.up.isDown;
             let down = this.cursors.down.isDown || this.wasd.down.isDown;
-            let jumpKeyUp = this.cursors.up.isUp || this.wasd.up.isUp;
             let space = this.cursors.space.isDown;
             let shift = this.cursors.shift.isDown;
     
             let velocity = shift ? this.superVelocity : this.playerVelocity;
     
+            let justUp = Phaser.Input.Keyboard.JustUp(this.wasd.up);
+            let justDown = Phaser.Input.Keyboard.JustDown(this.wasd.up);
+            let justUpSpace = Phaser.Input.Keyboard.JustUp(this.cursors.space);
+            let justDownSpace = Phaser.Input.Keyboard.JustDown(this.cursors.space);
+
             if (this.player.body.touching.down) {
                 this.jumps = 2;
                 this.jumping = false;
@@ -109,14 +113,14 @@ class JumperScene extends Phaser.Scene {
                 this.player.anims.play('turn', true);
             }
 
-            if (this.upInputActive(5) && this.jumps > 0) {
+            if ((justDown || justDownSpace) && this.jumps > 0) {
                 this.player.setVelocityY(-550);
                 this.jumping = true;
             } 
             if (down) {
                 this.player.anims.play('turnup', true);
             }
-            if (this.jumping && this.upInputReleased()) {
+            if (this.jumping && (justUp || justUpSpace)) {
                 this.jumps--;
                 this.jumping = false;
             }
@@ -175,18 +179,6 @@ class JumperScene extends Phaser.Scene {
             repeat: -1
         });
     }
-
-    upInputActive(duration) {
-        let isActive = false;
-        isActive = this.input.keyboard.checkDown(this.wasd.up, duration);
-        return isActive;
-    }
-
-    upInputReleased(duration) {
-        var released = false;
-        released = !this.input.keyboard.checkDown(this.wasd.up, duration);
-        return released;
-    };
 }
 
 export default JumperScene;
