@@ -1,8 +1,11 @@
 class JumperScene extends Phaser.Scene {
     constructor() {
         super('jumperScene');
-        this.playerVelocity = 350;
-        this.superVelocity = 100;
+        this.phaserInput = Phaser.Input.Keyboard;
+        this.playerVelocity = 1000;
+        this.sneakVelocity = 100;
+        this.jumpVelocity = -400;
+        this.maxSpeed = 400;
         this.jumping = false;
         this.platforms;
         this.deathZone;
@@ -27,13 +30,13 @@ class JumperScene extends Phaser.Scene {
         background.anims.play('bg');
 
         this.deathZone = this.physics.add.staticGroup();
-        this.deathZone.create(640, 712, 'spikes');
-
         this.platforms = this.physics.add.staticGroup();
+
+        this.platforms.create(640, 712, 'spikes');
+
         this.platforms.create(48, 650, 'ground3');
-        this.platforms.create(132, 650, 'ground3');
-        this.platforms.create(290, 550, 'ground3');
-        this.platforms.create(290, 518, 'ground3');
+        this.platforms.create(116, 646, 'ground3');
+        this.platforms.create(290, 535, 'ground3');
         this.platforms.create(450, 460, 'ground3');
         this.platforms.create(800, 500, 'ground3');
         this.platforms.create(1000, 390, 'ground3');
@@ -90,41 +93,48 @@ class JumperScene extends Phaser.Scene {
             let space = this.cursors.space.isDown;
             let shift = this.cursors.shift.isDown;
     
-            let velocity = shift ? this.superVelocity : this.playerVelocity;
+            let velocity = shift ? this.sneakVelocity : this.playerVelocity;
     
-            let justUp = Phaser.Input.Keyboard.JustUp(this.wasd.up);
-            let justDown = Phaser.Input.Keyboard.JustDown(this.wasd.up);
-            let justUpSpace = Phaser.Input.Keyboard.JustUp(this.cursors.space);
-            let justDownSpace = Phaser.Input.Keyboard.JustDown(this.cursors.space);
+            // Double jump
+            let onTheGround = this.player.body.touching.down;
+            let justUp = this.phaserInput.JustUp(this.wasd.up) || this.phaserInput.JustUp(this.cursors.space);
+            let justDown = this.phaserInput.JustDown(this.wasd.up) || this.phaserInput.JustDown(this.cursors.space);
 
-            if (this.player.body.touching.down) {
+            if (onTheGround) {
                 this.jumps = 2;
                 this.jumping = false;
             }
-
-            if (left) {
-                this.player.setVelocityX(-velocity);
-                this.player.anims.play('left', true);
-            } else if (right) {
-                this.player.setVelocityX(velocity);
-                this.player.anims.play('right', true);
-            } else {
-                this.player.setVelocityX(0);
-                this.player.anims.play('turn', true);
-            }
-
-            if ((justDown || justDownSpace) && this.jumps > 0) {
-                this.player.setVelocityY(-550);
+            if (justDown && this.jumps > 0) {
+                this.player.setVelocityY(this.jumpVelocity);
                 this.jumping = true;
-            } 
-            if (down) {
-                this.player.anims.play('turnup', true);
             }
-            if (this.jumping && (justUp || justUpSpace)) {
+            if (this.jumping && justUp) {
                 this.jumps--;
                 this.jumping = false;
             }
-    
+
+            // Left, right and down with animations
+            if (left && right) {
+                this.player.setVelocityX(0);
+                this.player.setAccelerationX(0);
+                this.player.anims.play('turn', true);
+            } else if (left) {
+                this.player.setAccelerationX(-velocity);
+                // this.player.setVelocityX(-velocity);
+                this.player.anims.play('left', true);
+            } else if (right) {
+                this.player.setAccelerationX(velocity);
+                // this.player.setVelocityX(velocity);
+                this.player.anims.play('right', true);
+            } else {
+                this.player.setVelocityX(0);
+                this.player.setAccelerationX(0);
+                this.player.anims.play('turn', true);
+            }
+            if (down) {
+                this.player.anims.play('turnup', true);
+            }
+
             // emit player movement
             var x = this.player.x;
             var y = this.player.y;
@@ -143,6 +153,7 @@ class JumperScene extends Phaser.Scene {
     addPlayer(self, playerInfo) {
         self.player = self.physics.add.sprite(playerInfo.x, playerInfo.y, 'dude').setOrigin(0.5, 0.5);
         self.player.setCollideWorldBounds(true);
+        self.player.setMaxVelocity(this.maxSpeed);
         this.physics.add.collider(self.player, self.platforms);
         self.physics.add.overlap(self.player, this.deathZone, function () {
             self.player.setPosition(50, 600);
