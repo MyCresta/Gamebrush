@@ -1,11 +1,52 @@
 {
-    "name": "gamebrush",
-    "version": "0.0.1",
-    "description": "mmm",
-    "main": "index.html",
+    "name": "Gamebrush",
+    "version": "0.0.2",
+    "description": "",
+    "author": "Kdavkmeek",
+    "main": "index.js",
+    "scripts": {
+        "dev-client": "webpack",
+        "dev-server": "nodemon ./src/server/server.js",
+        "dev": "concurrently \"npm run dev-server\" \"npm run dev-client\"",
+        "deploy": "webpack --config webpack.production.config.js",
+        "test": "eslint './src/**/*.js'"
+    },
     "license": "MIT",
+    "devDependencies": {
+        "@types/socket.io": "^1.4.40",
+        "@types/socket.io-client": "^1.4.32",
+        "babel-core": "^6.26.3",
+        "babel-eslint": "^8.2.6",
+        "babel-loader": "^7.1.5",
+        "babel-plugin-transform-object-rest-spread": "^6.26.0",
+        "babel-polyfill": "^6.26.0",
+        "babel-preset-env": "^1.7.0",
+        "browser-sync": "^2.26.7",
+        "browser-sync-webpack-plugin": "^2.2.2",
+        "clean-webpack-plugin": "^0.1.19",
+        "concurrently": "^4.1.2",
+        "copy-webpack-plugin": "^4.6.0",
+        "eslint": "^4.19.1",
+        "eslint-config-prettier": "^3.6.0",
+        "eslint-config-standard": "^10.2.1",
+        "eslint-plugin-import": "^2.20.1",
+        "eslint-plugin-node": "^6.0.1",
+        "eslint-plugin-prettier": "^3.1.2",
+        "eslint-plugin-promise": "^3.8.0",
+        "eslint-plugin-standard": "^3.1.0",
+        "expose-loader": "^0.7.5",
+        "file-loader": "^2.0.0",
+        "html-webpack-plugin": "^2.30.1",
+        "nodemon": "^1.19.4",
+        "webpack": "^3.12.0",
+        "workbox-webpack-plugin": "^3.6.2"
+    },
     "dependencies": {
-        "phaser": "3.22.0",
-        "socket.io": "^2.3.0"
+        "express": "^4.17.1",
+        "idiom.js": "^1.0.0",
+        "phaser": "^3.22.0",
+        "socket.io": "^2.3.0",
+        "socket.io-client": "^2.3.0",
+        "webfontloader": "^1.6.28"
     }
 }
